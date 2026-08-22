@@ -2,6 +2,7 @@
 import { reactive, ref, watch } from 'vue'
 import { deletePlayer, getPlayer, updatePlayer, uploadPlayerAvatar } from '../../services/playerService'
 import type { Player } from '../../types/player'
+import { resolveMediaUrl } from '../../utils/media'
 
 const props = defineProps<{
   playerId: number
@@ -166,7 +167,7 @@ async function confirmDelete() {
         <div class="player-header">
           <div class="avatar-wrapper">
             <img
-              :src="player.avatar ?? 'https://via.placeholder.com/96?text=%3F'"
+              :src="resolveMediaUrl(player.avatar) ?? 'https://via.placeholder.com/96?text=%3F'"
               :alt="player.username ?? player.email"
               class="large-avatar"
             />
