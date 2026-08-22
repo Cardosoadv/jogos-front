@@ -1,6 +1,6 @@
 # Portal de Jogos - Frontend (Vue 3 + TypeScript + Vite Single File)
 
-**Versão**: `v1.0.0`  
+**Versão**: `v1.1.0`  
 **Arquitetura**: Single Page Application (SPA) empacotada em **Arquivo Único** (Single-File HTML).
 
 ---
@@ -13,6 +13,7 @@ Aplicação de front-end do Portal de Jogos desenvolvida com **Vue 3 (Compositio
 
 ## ✨ Funcionalidades
 
+- 👤 **Gestão de Jogadores (API REST)**: Telas integradas ao módulo `/api/players` da API (listar com paginação, registrar, visualizar, editar dados, excluir e enviar avatar), autenticando via token Bearer configurável no perfil.
 - 🎮 **Catálogo de Jogos Dinâmico**: Filtros por categoria (Ação, Arcade, Cassino, RPG, Estratégia), busca em tempo real e ordenação.
 - ⚡ **Simulador de Jogo Interativo**: Mini-jogo arcade construído em HTML5 Canvas e TypeScript (`Cyber Neon Runner 2077`) com detecção de colisões e pontuação.
 - 🏆 **Ranking Globais (Leaderboards)**: Exibição dos melhores jogadores, pontuações e premiações.
