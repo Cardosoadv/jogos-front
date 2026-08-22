@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import PlayersPanel from './components/players/PlayersPanel.vue'
+import { apiConfig } from './composables/useApiConfig'
 
 // --- Types & Interfaces ---
 export interface Game {
@@ -26,7 +28,7 @@ export interface LeaderboardUser {
 }
 
 // --- State Management ---
-const activeTab = ref<'home' | 'games' | 'leaderboard' | 'wallet'>('home')
+const activeTab = ref<'home' | 'games' | 'leaderboard' | 'wallet' | 'players'>('home')
 const selectedCategory = ref<string>('todos')
 const searchQuery = ref<string>('')
 const sortBy = ref<'popular' | 'recent' | 'rating'>('popular')
@@ -43,8 +45,7 @@ const player = ref({
   nextLevelXp: 10000,
   balance: 1450.00,
   coins: 12500,
-  isAuthenticated: true,
-  apiEndpoint: 'http://localhost:8080/api'
+  isAuthenticated: true
 })
 
 // Modals
@@ -337,11 +338,17 @@ onUnmounted(() => {
           >
             🎮 Catálogo
           </button>
-          <button 
+          <button
             :class="['nav-item', { active: activeTab === 'leaderboard' }]"
             @click="activeTab = 'leaderboard'"
           >
             🏆 Ranking
+          </button>
+          <button
+            :class="['nav-item', { active: activeTab === 'players' }]"
+            @click="activeTab = 'players'"
+          >
+            👤 Jogadores
           </button>
         </nav>
 
@@ -540,6 +547,11 @@ onUnmounted(() => {
           </div>
         </div>
       </section>
+
+      <!-- PLAYERS TAB (Telas do módulo de Jogadores da API REST) -->
+      <section v-if="activeTab === 'players'" class="content-section">
+        <PlayersPanel />
+      </section>
     </main>
 
     <!-- FOOTER -->
@@ -551,7 +563,7 @@ onUnmounted(() => {
         </div>
         <div class="footer-col text-right">
           <p class="copyright">© 2026 Nexus Games Portal. Todos os direitos reservados.</p>
-          <p class="version-tag">Versão Front-end: <strong>v1.0.0 (SemVer)</strong> | Build: Vite Single File</p>
+          <p class="version-tag">Versão Front-end: <strong>v1.1.0 (SemVer)</strong> | Build: Vite Single File</p>
         </div>
       </div>
     </footer>
@@ -638,8 +650,18 @@ onUnmounted(() => {
         <div class="api-config-box">
           <h4>⚙️ Configurações da API Backend (REST)</h4>
           <label>Endpoint Base:</label>
-          <input v-model="player.apiEndpoint" type="text" class="input-api-endpoint" />
-          <p class="help-text">Integração habilitada com CodeIgniter 4 Shield Session Auth.</p>
+          <input v-model="apiConfig.baseUrl" type="text" class="input-api-endpoint" />
+          <label>Token de Acesso (Bearer):</label>
+          <input
+            v-model="apiConfig.token"
+            type="password"
+            class="input-api-endpoint"
+            placeholder="Personal Access Token do CodeIgniter Shield"
+          />
+          <p class="help-text">
+            Usado pelas telas de Jogadores para autenticar nas rotas protegidas pelo filtro
+            <code>tokens</code> do Shield.
+          </p>
         </div>
       </div>
     </div>
@@ -1352,5 +1374,60 @@ onUnmounted(() => {
 .version-tag {
   font-size: 0.75rem;
   color: var(--color-text-dim);
+}
+
+/* Profile & API Config Modal */
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile-header p {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.api-config-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 1.2rem;
+}
+
+.api-config-box h4 {
+  margin-bottom: 0.4rem;
+}
+
+.api-config-box label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-top: 0.6rem;
+}
+
+.input-api-endpoint {
+  display: block;
+  width: 100%;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--color-text-main);
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-main);
+  margin-top: 0.3rem;
+}
+
+.input-api-endpoint:focus {
+  outline: none;
+  border-color: var(--primary-cyan);
+}
+
+.help-text {
+  font-size: 0.75rem;
+  color: var(--color-text-dim);
+  margin-top: 0.8rem;
 }
 </style>
