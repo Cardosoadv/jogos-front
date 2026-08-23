@@ -1,5 +1,5 @@
 import { apiConfig } from '../composables/useApiConfig'
-import type { ApiResult, Player } from '../types/player'
+import type { ApiResult, Player, PlayerRegisterResult } from '../types/player'
 
 // Cliente HTTP para o módulo de Jogadores (App\Controllers\Api\Player),
 // cobrindo todas as rotas registradas em app/Routes/Routes.php:
@@ -20,14 +20,14 @@ function authHeaders(extra: Record<string, string> = {}): Record<string, string>
   return headers
 }
 
-async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
+async function parseResponse<T>(response: Response): Promise<T> {
   try {
-    return (await response.json()) as ApiResult<T>
+    return (await response.json()) as T
   } catch {
     return {
       status: 'error',
       message: `Resposta inválida do servidor (HTTP ${response.status}).`,
-    }
+    } as T
   }
 }
 
@@ -53,7 +53,7 @@ export async function listPlayers(page = 1, perPage = 20): Promise<ApiResult<Pla
   const url = `${apiConfig.baseUrl}/players?page=${page}&per_page=${perPage}`
   const response = await fetch(url, { headers: authHeaders() })
 
-  return parseResponse<Player[]>(response)
+  return parseResponse<ApiResult<Player[]>>(response)
 }
 
 export async function getPlayer(id: number): Promise<ApiResult<Player>> {
@@ -61,19 +61,19 @@ export async function getPlayer(id: number): Promise<ApiResult<Player>> {
     headers: authHeaders(),
   })
 
-  return parseResponse<Player>(response)
+  return parseResponse<ApiResult<Player>>(response)
 }
 
 export async function registerPlayer(
   payload: RegisterPlayerPayload,
-): Promise<ApiResult<{ player: Player }>> {
+): Promise<PlayerRegisterResult> {
   const response = await fetch(`${apiConfig.baseUrl}/players`, {
     method: 'POST',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   })
 
-  return parseResponse<{ player: Player }>(response)
+  return parseResponse<PlayerRegisterResult>(response)
 }
 
 export async function updatePlayer(
@@ -86,7 +86,7 @@ export async function updatePlayer(
     body: JSON.stringify(payload),
   })
 
-  return parseResponse(response)
+  return parseResponse<ApiResult>(response)
 }
 
 export async function deletePlayer(id: number): Promise<ApiResult> {
@@ -95,7 +95,7 @@ export async function deletePlayer(id: number): Promise<ApiResult> {
     headers: authHeaders(),
   })
 
-  return parseResponse(response)
+  return parseResponse<ApiResult>(response)
 }
 
 export async function uploadPlayerAvatar(id: number, file: File): Promise<ApiResult> {
@@ -108,5 +108,5 @@ export async function uploadPlayerAvatar(id: number, file: File): Promise<ApiRes
     body: formData,
   })
 
-  return parseResponse(response)
+  return parseResponse<ApiResult>(response)
 }

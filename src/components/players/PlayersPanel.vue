@@ -5,6 +5,7 @@ import type { Player } from '../../types/player'
 import PlayerRegisterForm from './PlayerRegisterForm.vue'
 import PlayerDetailModal from './PlayerDetailModal.vue'
 import { apiConfig } from '../../composables/useApiConfig'
+import { resolveMediaUrl } from '../../utils/media'
 
 const subTab = ref<'list' | 'register'>('list')
 
@@ -106,7 +107,7 @@ onMounted(fetchPlayers)
       <div v-else class="players-grid">
         <div v-for="p in players" :key="p.id" class="player-card" @click="openPlayer(p.id)">
           <img
-            :src="p.avatar ?? 'https://via.placeholder.com/64?text=%3F'"
+            :src="resolveMediaUrl(p.avatar) ?? 'https://via.placeholder.com/64?text=%3F'"
             :alt="p.username ?? p.email"
             class="player-avatar"
           />

@@ -1,3 +1,7 @@
+import type { ApiError } from './api'
+
+export type { ApiSuccess, ApiError, ApiResult } from './api'
+
 // Formato do jogador retornado pelos endpoints GET /api/players e /api/players/(:id),
 // espelhando PlayerService::toArray() na API (app/Services/PlayerService.php).
 export interface Player {
@@ -15,19 +19,13 @@ export interface Player {
   updated_at: string | null
 }
 
-// Envelope padrão de resposta JSON definido em .agents/DesignPatterns.md da API.
-export interface ApiSuccess<T = undefined> {
+// POST /api/players retorna o jogador registrado na chave `player` no nível
+// raiz do JSON (PlayerService::register() usa BaseService::success(), que faz
+// array_merge no nível raiz — o resultado NÃO é aninhado em `data`).
+export interface PlayerRegisterSuccess {
   status: 'success'
   message?: string
-  data?: T
-  meta?: Record<string, unknown>
+  player: Player
 }
 
-export interface ApiError {
-  status: 'error'
-  message: string
-  errors?: Record<string, string>
-  meta?: Record<string, unknown>
-}
-
-export type ApiResult<T = undefined> = ApiSuccess<T> | ApiError
+export type PlayerRegisterResult = PlayerRegisterSuccess | ApiError

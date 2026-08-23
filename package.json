@@ -2,7 +2,7 @@
   "name": "portal-jogos-front",
   "description": "Frontend SPA em Vue 3, TypeScript e Vite empacotado em Arquivo Único (Single File HTML)",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

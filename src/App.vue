@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import PlayersPanel from './components/players/PlayersPanel.vue'
+import GamesPanel from './components/games/GamesPanel.vue'
 import { apiConfig } from './composables/useApiConfig'
 
 // --- Types & Interfaces ---
@@ -28,7 +29,7 @@ export interface LeaderboardUser {
 }
 
 // --- State Management ---
-const activeTab = ref<'home' | 'games' | 'leaderboard' | 'wallet' | 'players'>('home')
+const activeTab = ref<'home' | 'games' | 'leaderboard' | 'wallet' | 'players' | 'manageGames'>('home')
 const selectedCategory = ref<string>('todos')
 const searchQuery = ref<string>('')
 const sortBy = ref<'popular' | 'recent' | 'rating'>('popular')
@@ -350,6 +351,12 @@ onUnmounted(() => {
           >
             👤 Jogadores
           </button>
+          <button
+            :class="['nav-item', { active: activeTab === 'manageGames' }]"
+            @click="activeTab = 'manageGames'"
+          >
+            🛠️ Gerenciar Jogos
+          </button>
         </nav>
 
         <!-- Player Bar & Wallet -->
@@ -552,6 +559,11 @@ onUnmounted(() => {
       <section v-if="activeTab === 'players'" class="content-section">
         <PlayersPanel />
       </section>
+
+      <!-- MANAGE GAMES TAB (CRUD do módulo de Jogos da API REST) -->
+      <section v-if="activeTab === 'manageGames'" class="content-section">
+        <GamesPanel />
+      </section>
     </main>
 
     <!-- FOOTER -->
@@ -563,7 +575,7 @@ onUnmounted(() => {
         </div>
         <div class="footer-col text-right">
           <p class="copyright">© 2026 Nexus Games Portal. Todos os direitos reservados.</p>
-          <p class="version-tag">Versão Front-end: <strong>v1.1.0 (SemVer)</strong> | Build: Vite Single File</p>
+          <p class="version-tag">Versão Front-end: <strong>v1.2.0 (SemVer)</strong> | Build: Vite Single File</p>
         </div>
       </div>
     </footer>
@@ -659,8 +671,17 @@ onUnmounted(() => {
             placeholder="Personal Access Token do CodeIgniter Shield"
           />
           <p class="help-text">
-            Usado pelas telas de Jogadores para autenticar nas rotas protegidas pelo filtro
+            Usado pelas telas de Jogadores e Jogos para autenticar nas rotas protegidas pelo filtro
             <code>tokens</code> do Shield.
+          </p>
+
+          <label class="admin-toggle">
+            <input v-model="apiConfig.isAdmin" type="checkbox" />
+            <span>🛡️ Modo Administrador (exibir controles de gestão de jogos)</span>
+          </label>
+          <p class="help-text">
+            Apenas controla a exibição dos botões de criar/editar/excluir jogos nesta interface.
+            A permissão real (<code>games.manage</code>) é sempre validada pela API a partir do token acima.
           </p>
         </div>
       </div>
@@ -1429,5 +1450,20 @@ onUnmounted(() => {
   font-size: 0.75rem;
   color: var(--color-text-dim);
   margin-top: 0.8rem;
+}
+
+.api-config-box .admin-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-text-main);
+}
+
+.admin-toggle input {
+  width: auto;
+  margin: 0;
 }
 </style>

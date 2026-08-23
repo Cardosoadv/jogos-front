@@ -59,12 +59,8 @@ async function handleSubmit() {
     }
 
     successMessage.value = result.message ?? 'Jogador registrado com sucesso.'
-    const player = (result.data as { player: Player } | undefined)?.player
     resetForm()
-
-    if (player) {
-      emit('registered', player)
-    }
+    emit('registered', result.player)
   } catch {
     errorMessage.value = 'Não foi possível conectar à API. Verifique o endpoint configurado.'
   } finally {
