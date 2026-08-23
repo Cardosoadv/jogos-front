@@ -1,6 +1,6 @@
 # Portal de Jogos - Frontend (Vue 3 + TypeScript + Vite Single File)
 
-**Versão**: `v1.2.0`  
+**Versão**: `v1.2.1`  
 **Arquitetura**: Single Page Application (SPA) empacotada em **Arquivo Único** (Single-File HTML).
 
 ---

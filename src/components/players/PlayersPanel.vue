@@ -4,10 +4,11 @@ import { listPlayers } from '../../services/playerService'
 import type { Player } from '../../types/player'
 import PlayerRegisterForm from './PlayerRegisterForm.vue'
 import PlayerDetailModal from './PlayerDetailModal.vue'
-import { apiConfig } from '../../composables/useApiConfig'
+import { useAuth } from '../../composables/useAuth'
 import { resolveMediaUrl } from '../../utils/media'
 
 const subTab = ref<'list' | 'register'>('list')
+const { isAuthenticated, openLoginModal } = useAuth()
 
 const players = ref<Player[]>([])
 const loading = ref(false)
@@ -32,7 +33,7 @@ async function fetchPlayers() {
 
     players.value = (result.data as Player[] | undefined) ?? []
   } catch {
-    loadError.value = 'Não foi possível conectar à API. Verifique o endpoint e o token de acesso nas configurações do perfil.'
+    loadError.value = 'Não foi possível conectar à API. Verifique a conexão com o servidor.'
     players.value = []
   } finally {
     loading.value = false
@@ -90,10 +91,10 @@ onMounted(fetchPlayers)
       </button>
     </div>
 
-    <p v-if="!apiConfig.token" class="hint-text">
-      ℹ️ Endpoints de listagem, edição, exclusão e avatar exigem um token de acesso (Bearer). Configure-o no
-      perfil do jogador (avatar no canto superior direito).
-    </p>
+    <div v-if="!isAuthenticated" class="auth-notice-bar">
+      <span>ℹ️ Você não está autenticado. Para visualizar e gerenciar jogadores, faça login.</span>
+      <button class="btn-notice-login" @click="openLoginModal">🔐 Fazer Login</button>
+    </div>
 
     <section v-if="subTab === 'register'" class="panel-content">
       <PlayerRegisterForm @registered="handleRegistered" />
@@ -266,5 +267,37 @@ onMounted(fetchPlayers)
   background: rgba(247, 37, 133, 0.12);
   color: var(--accent-pink);
   border: 1px solid rgba(247, 37, 133, 0.3);
+}
+
+.auth-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1.2rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
+.btn-notice-login {
+  background: linear-gradient(135deg, #00f0ff, #7000ff);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.btn-notice-login:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 240, 255, 0.35);
 }
 </style>

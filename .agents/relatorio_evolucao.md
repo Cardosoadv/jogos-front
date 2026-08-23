@@ -1,11 +1,19 @@
 # Relatório de Evolução do Sistema (Front-end)
 
-**Versão Atual do Sistema**: `1.2.0`
-**Data**: 2026-08-22
+**Versão Atual do Sistema**: `1.2.1`
+**Data**: 2026-08-23
 
 ---
 
 ## Histórico de Alterações e Versões
+
+### [v1.2.1] - 2026-08-23
+#### Corrigido:
+- **Normalização de URL e Tratamento de Barras Duplicadas na API REST**:
+  - Implementada função `normalizeBaseUrl` e helper `getApiBaseUrl()` em `src/composables/useApiConfig.ts` para sanitizar a URL base configurada (removendo barras finais no localStorage e inputs).
+  - Atualizados `src/services/gameService.ts`, `src/services/playerService.ts` e `src/utils/media.ts` para consumirem a URL normalizada, eliminando erros de rota gerados por caminhos com barra dupla (ex.: `/api//games`).
+- **Configurações do Sistema**:
+  - Atualizada a versão do sistema em `package.json`, `README.md` e `.agents/relatorio_evolucao.md` para `1.2.1`.
 
 ### [v1.2.0] - 2026-08-22
 #### Adicionado:

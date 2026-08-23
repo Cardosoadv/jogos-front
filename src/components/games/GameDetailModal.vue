@@ -2,8 +2,10 @@
 import { reactive, ref, watch } from 'vue'
 import { deleteGame, getGame, updateGame, uploadGameCover } from '../../services/gameService'
 import type { Game } from '../../types/game'
-import { apiConfig } from '../../composables/useApiConfig'
+import { useAuth } from '../../composables/useAuth'
 import { resolveMediaUrl } from '../../utils/media'
+
+const { isAdmin } = useAuth()
 
 const props = defineProps<{
   gameId: number
@@ -173,7 +175,7 @@ async function confirmDelete() {
               class="cover-image"
             />
             <button
-              v-if="apiConfig.isAdmin"
+              v-if="isAdmin"
               class="btn-cover-edit"
               :disabled="uploadingCover"
               @click="triggerCoverPicker"
@@ -236,7 +238,7 @@ async function confirmDelete() {
         <p v-if="saveSuccess" class="form-alert success">✅ {{ saveSuccess }}</p>
         <p v-if="deleteError" class="form-alert error">⚠️ {{ deleteError }}</p>
 
-        <div v-if="!editing && apiConfig.isAdmin" class="game-actions">
+        <div v-if="!editing && isAdmin" class="game-actions">
           <button class="btn-secondary-glass" @click="startEditing">✏️ Editar</button>
           <button class="btn-action-danger" :disabled="deleting" @click="confirmDelete">
             {{ deleting ? 'Excluindo...' : '🗑️ Excluir' }}

@@ -1,4 +1,4 @@
-import { apiConfig } from '../composables/useApiConfig'
+import { getApiBaseUrl } from '../composables/useApiConfig'
 
 // A API retorna avatares e capas como caminhos relativos ao seu próprio
 // document root (ex.: "uploads/avatars/x.png"), não como URLs absolutas.
@@ -9,7 +9,7 @@ export function resolveMediaUrl(path: string | null | undefined): string | null 
   if (!path) return null
   if (/^https?:\/\//i.test(path)) return path
 
-  const apiOrigin = apiConfig.baseUrl.replace(/\/api\/?$/, '').replace(/\/$/, '')
+  const apiOrigin = getApiBaseUrl().replace(/\/api\/?$/, '').replace(/\/+$/, '')
 
   return `${apiOrigin}/${path.replace(/^\//, '')}`
 }

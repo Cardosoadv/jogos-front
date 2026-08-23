@@ -4,10 +4,11 @@ import { listGames } from '../../services/gameService'
 import type { Game } from '../../types/game'
 import GameCreateForm from './GameCreateForm.vue'
 import GameDetailModal from './GameDetailModal.vue'
-import { apiConfig } from '../../composables/useApiConfig'
+import { useAuth } from '../../composables/useAuth'
 import { resolveMediaUrl } from '../../utils/media'
 
 const subTab = ref<'list' | 'create'>('list')
+const { isAdmin, isAuthenticated, openLoginModal } = useAuth()
 
 const games = ref<Game[]>([])
 const loading = ref(false)
@@ -32,7 +33,7 @@ async function fetchGames() {
 
     games.value = (result.data as Game[] | undefined) ?? []
   } catch {
-    loadError.value = 'Não foi possível conectar à API. Verifique o endpoint configurado nas configurações do perfil.'
+    loadError.value = 'Não foi possível conectar à API. Verifique a conexão com o servidor.'
     games.value = []
   } finally {
     loading.value = false
@@ -83,7 +84,7 @@ onMounted(fetchGames)
         📋 Catálogo
       </button>
       <button
-        v-if="apiConfig.isAdmin"
+        v-if="isAdmin"
         :class="['pill-btn', { active: subTab === 'create' }]"
         @click="subTab = 'create'"
       >
@@ -94,10 +95,12 @@ onMounted(fetchGames)
       </button>
     </div>
 
-    <p v-if="!apiConfig.isAdmin" class="hint-text">
-      ℹ️ Cadastro, edição e exclusão de jogos são restritos a administradores. Ative o "Modo Administrador"
-      no perfil (avatar no canto superior direito) e configure um token de acesso com a permissão
-      <code>games.manage</code> para exibir esses controles.
+    <div v-if="!isAuthenticated" class="auth-notice-bar">
+      <span>ℹ️ Faça login com uma conta administradora para cadastrar, editar e gerenciar jogos.</span>
+      <button class="btn-notice-login" @click="openLoginModal">🔐 Fazer Login</button>
+    </div>
+    <p v-else-if="!isAdmin" class="hint-text">
+      ℹ️ Sua conta atual não possui permissão de administrador (<code>games.manage</code>) para cadastrar ou editar jogos.
     </p>
 
     <section v-if="subTab === 'create'" class="panel-content">
@@ -269,5 +272,37 @@ onMounted(fetchGames)
   background: rgba(247, 37, 133, 0.12);
   color: var(--accent-pink);
   border: 1px solid rgba(247, 37, 133, 0.3);
+}
+
+.auth-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1.2rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
+.btn-notice-login {
+  background: linear-gradient(135deg, #00f0ff, #7000ff);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.btn-notice-login:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 240, 255, 0.35);
 }
 </style>

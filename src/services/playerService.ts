@@ -1,24 +1,14 @@
-import { apiConfig } from '../composables/useApiConfig'
+import { getApiBaseUrl } from '../composables/useApiConfig'
 import type { ApiResult, Player, PlayerRegisterResult } from '../types/player'
 
 // Cliente HTTP para o módulo de Jogadores (App\Controllers\Api\Player),
 // cobrindo todas as rotas registradas em app/Routes/Routes.php:
-//   POST   /api/players            -> registerPlayer
-//   GET    /api/players            -> listPlayers
-//   GET    /api/players/(:num)     -> getPlayer
-//   PUT    /api/players/(:num)     -> updatePlayer
-//   DELETE /api/players/(:num)     -> deletePlayer
-//   POST   /api/players/(:num)/avatar -> uploadPlayerAvatar
-
-function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const headers: Record<string, string> = { ...extra }
-
-  if (apiConfig.token) {
-    headers.Authorization = `Bearer ${apiConfig.token}`
-  }
-
-  return headers
-}
+//   POST   /api/players            -> registerPlayer (público)
+//   GET    /api/players            -> listPlayers (sessão Shield)
+//   GET    /api/players/(:num)     -> getPlayer (sessão Shield)
+//   PUT    /api/players/(:num)     -> updatePlayer (sessão Shield)
+//   DELETE /api/players/(:num)     -> deletePlayer (sessão Shield)
+//   POST   /api/players/(:num)/avatar -> uploadPlayerAvatar (sessão Shield)
 
 async function parseResponse<T>(response: Response): Promise<T> {
   try {
@@ -50,15 +40,17 @@ export interface UpdatePlayerPayload {
 }
 
 export async function listPlayers(page = 1, perPage = 20): Promise<ApiResult<Player[]>> {
-  const url = `${apiConfig.baseUrl}/players?page=${page}&per_page=${perPage}`
-  const response = await fetch(url, { headers: authHeaders() })
+  const url = `${getApiBaseUrl()}/players?page=${page}&per_page=${perPage}`
+  const response = await fetch(url, {
+    credentials: 'include',
+  })
 
   return parseResponse<ApiResult<Player[]>>(response)
 }
 
 export async function getPlayer(id: number): Promise<ApiResult<Player>> {
-  const response = await fetch(`${apiConfig.baseUrl}/players/${id}`, {
-    headers: authHeaders(),
+  const response = await fetch(`${getApiBaseUrl()}/players/${id}`, {
+    credentials: 'include',
   })
 
   return parseResponse<ApiResult<Player>>(response)
@@ -67,9 +59,10 @@ export async function getPlayer(id: number): Promise<ApiResult<Player>> {
 export async function registerPlayer(
   payload: RegisterPlayerPayload,
 ): Promise<PlayerRegisterResult> {
-  const response = await fetch(`${apiConfig.baseUrl}/players`, {
+  const response = await fetch(`${getApiBaseUrl()}/players`, {
     method: 'POST',
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
   })
 
@@ -80,9 +73,10 @@ export async function updatePlayer(
   id: number,
   payload: UpdatePlayerPayload,
 ): Promise<ApiResult> {
-  const response = await fetch(`${apiConfig.baseUrl}/players/${id}`, {
+  const response = await fetch(`${getApiBaseUrl()}/players/${id}`, {
     method: 'PUT',
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
   })
 
@@ -90,9 +84,9 @@ export async function updatePlayer(
 }
 
 export async function deletePlayer(id: number): Promise<ApiResult> {
-  const response = await fetch(`${apiConfig.baseUrl}/players/${id}`, {
+  const response = await fetch(`${getApiBaseUrl()}/players/${id}`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    credentials: 'include',
   })
 
   return parseResponse<ApiResult>(response)
@@ -102,9 +96,9 @@ export async function uploadPlayerAvatar(id: number, file: File): Promise<ApiRes
   const formData = new FormData()
   formData.append('avatar', file)
 
-  const response = await fetch(`${apiConfig.baseUrl}/players/${id}/avatar`, {
+  const response = await fetch(`${getApiBaseUrl()}/players/${id}/avatar`, {
     method: 'POST',
-    headers: authHeaders(),
+    credentials: 'include',
     body: formData,
   })
 

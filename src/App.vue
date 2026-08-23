@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, watch, computed, onMounted, onUnmounted } from 'vue'
 import PlayersPanel from './components/players/PlayersPanel.vue'
 import GamesPanel from './components/games/GamesPanel.vue'
+import LoginModal from './components/auth/LoginModal.vue'
 import { apiConfig } from './composables/useApiConfig'
+import { useAuth } from './composables/useAuth'
+import { resolveMediaUrl } from './utils/media'
 
 // --- Types & Interfaces ---
 export interface Game {
@@ -35,19 +38,59 @@ const searchQuery = ref<string>('')
 const sortBy = ref<'popular' | 'recent' | 'rating'>('popular')
 const currentLanguage = ref<'pt-BR' | 'en' | 'es'>('pt-BR')
 
-// User State (Simulated API Integration)
-const player = ref({
-  id: 101,
-  username: 'CyberPlayerX',
-  email: 'player@nexusgames.io',
+// Autenticação nativa por Sessão CodeIgniter Shield
+const {
+  user,
+  isAuthenticated,
+  isAdmin,
+  isLoginModalOpen,
+  checkSession,
+  logout,
+  openLoginModal,
+  closeLoginModal,
+} = useAuth()
+
+// User State sincronizado com a sessão Shield
+const player = reactive({
+  id: 0,
+  username: 'Visitante',
+  email: '',
   avatar: 'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=150&auto=format&fit=crop&q=80',
   level: 42,
   xp: 8450,
   nextLevelXp: 10000,
-  balance: 1450.00,
+  balance: 1450.0,
   coins: 12500,
-  isAuthenticated: true
+  isAuthenticated: false,
 })
+
+watch(
+  user,
+  (currentUser) => {
+    if (currentUser) {
+      player.id = currentUser.id
+      player.username = currentUser.username || currentUser.name || 'Jogador'
+      player.email = currentUser.email || ''
+      player.avatar =
+        resolveMediaUrl(currentUser.avatar) ||
+        'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=150&auto=format&fit=crop&q=80'
+      player.isAuthenticated = true
+    } else {
+      player.id = 0
+      player.username = 'Visitante'
+      player.email = ''
+      player.avatar =
+        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'
+      player.isAuthenticated = false
+    }
+  },
+  { immediate: true },
+)
+
+async function handleLogout() {
+  await logout()
+  showProfileModal.value = false
+}
 
 // Modals
 const showGameModal = ref(false)
@@ -253,8 +296,8 @@ const gameLoop = () => {
     ) {
       gameState.value = 'gameover'
       // Add rewards to player profile
-      player.value.coins += gameCoinsCollected.value * 10
-      player.value.xp += gameScore.value
+      player.coins += gameCoinsCollected.value * 10
+      player.xp += gameScore.value
       return
     }
 
@@ -299,8 +342,9 @@ const gameLoop = () => {
   animationFrameId = requestAnimationFrame(gameLoop)
 }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', handleKeyDown)
+  await checkSession()
 })
 
 onUnmounted(() => {
@@ -370,24 +414,39 @@ onUnmounted(() => {
             </select>
           </div>
 
-          <!-- Balance Pill -->
-          <div class="wallet-pill" @click="showWalletModal = true">
-            <div class="balance-item">
-              <span class="label">Saldo</span>
-              <span class="value">R$ {{ player.balance.toFixed(2) }}</span>
+          <!-- Se autenticado: Carteira e Avatar -->
+          <template v-if="isAuthenticated">
+            <!-- Balance Pill -->
+            <div class="wallet-pill" @click="showWalletModal = true" title="Ver Carteira">
+              <div class="balance-item">
+                <span class="label">Saldo</span>
+                <span class="value">R$ {{ player.balance.toFixed(2) }}</span>
+              </div>
+              <div class="coins-item">
+                <span class="coin-icon">🪙</span>
+                <span class="value">{{ player.coins.toLocaleString() }}</span>
+              </div>
+              <button class="btn-deposit-sm">+</button>
             </div>
-            <div class="coins-item">
-              <span class="coin-icon">🪙</span>
-              <span class="value">{{ player.coins.toLocaleString() }}</span>
-            </div>
-            <button class="btn-deposit-sm">+</button>
-          </div>
 
-          <!-- User Profile Avatar -->
-          <div class="user-avatar-badge" @click="showProfileModal = true">
-            <img :src="player.avatar" :alt="player.username" class="avatar-img" />
-            <span class="lvl-badge">LV {{ player.level }}</span>
-          </div>
+            <!-- User Profile Avatar -->
+            <div class="user-avatar-badge" @click="showProfileModal = true" title="Ver Perfil da Sessão">
+              <img :src="player.avatar" :alt="player.username" class="avatar-img" />
+              <span class="lvl-badge">LV {{ player.level }}</span>
+            </div>
+          </template>
+
+          <!-- Se não autenticado: Botões de Login e Registro -->
+          <template v-else>
+            <div class="header-auth-group">
+              <button class="btn-auth-login" @click="openLoginModal">
+                🔐 Entrar
+              </button>
+              <button class="btn-auth-register" @click="activeTab = 'players'">
+                Cadastrar
+              </button>
+            </div>
+          </template>
         </div>
       </div>
     </header>
@@ -655,7 +714,10 @@ onUnmounted(() => {
           <div>
             <h3>{{ player.username }}</h3>
             <p>{{ player.email }}</p>
-            <span class="lvl-badge">Nível {{ player.level }} (XP {{ player.xp }} / {{ player.nextLevelXp }})</span>
+            <div class="badges-row">
+              <span class="lvl-badge">Nível {{ player.level }} (XP {{ player.xp }} / {{ player.nextLevelXp }})</span>
+              <span v-if="isAdmin" class="admin-shield-badge">🛡️ Administrador (Shield)</span>
+            </div>
           </div>
         </div>
 
@@ -663,29 +725,30 @@ onUnmounted(() => {
           <h4>⚙️ Configurações da API Backend (REST)</h4>
           <label>Endpoint Base:</label>
           <input v-model="apiConfig.baseUrl" type="text" class="input-api-endpoint" />
-          <label>Token de Acesso (Bearer):</label>
-          <input
-            v-model="apiConfig.token"
-            type="password"
-            class="input-api-endpoint"
-            placeholder="Personal Access Token do CodeIgniter Shield"
-          />
           <p class="help-text">
-            Usado pelas telas de Jogadores e Jogos para autenticar nas rotas protegidas pelo filtro
-            <code>tokens</code> do Shield.
+            Autenticação integrada com <strong>CodeIgniter Shield</strong> via Sessão HTTP (cookies <code>ci_session</code>).
           </p>
 
-          <label class="admin-toggle">
-            <input v-model="apiConfig.isAdmin" type="checkbox" />
-            <span>🛡️ Modo Administrador (exibir controles de gestão de jogos)</span>
-          </label>
-          <p class="help-text">
-            Apenas controla a exibição dos botões de criar/editar/excluir jogos nesta interface.
-            A permissão real (<code>games.manage</code>) é sempre validada pela API a partir do token acima.
-          </p>
+          <div v-if="isAuthenticated" class="profile-actions-box">
+            <button class="btn-logout-shield" @click="handleLogout">
+              🚪 Encerrar Sessão (Logout)
+            </button>
+          </div>
+          <div v-else class="profile-actions-box">
+            <button class="btn-login-shield" @click="showProfileModal = false; openLoginModal()">
+              🔐 Entrar com sua Conta
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- LOGIN MODAL -->
+    <LoginModal
+      v-if="isLoginModalOpen"
+      @close="closeLoginModal"
+      @switchToRegister="activeTab = 'players'; closeLoginModal()"
+    />
   </div>
 </template>
 
@@ -1452,18 +1515,105 @@ onUnmounted(() => {
   margin-top: 0.8rem;
 }
 
-.api-config-box .admin-toggle {
+.badges-row {
   display: flex;
-  flex-direction: row;
   align-items: center;
   gap: 0.6rem;
-  margin-top: 1rem;
-  font-size: 0.85rem;
-  color: var(--color-text-main);
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
 }
 
-.admin-toggle input {
-  width: auto;
-  margin: 0;
+.admin-shield-badge {
+  background: rgba(255, 183, 3, 0.15);
+  border: 1px solid rgba(255, 183, 3, 0.4);
+  color: #ffb703;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+}
+
+.header-auth-group {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.btn-auth-login {
+  background: linear-gradient(135deg, #00f0ff, #7000ff);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 240, 255, 0.3);
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.btn-auth-login:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 240, 255, 0.45);
+}
+
+.btn-auth-register {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.btn-auth-register:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.profile-actions-box {
+  margin-top: 1.2rem;
+}
+
+.btn-logout-shield {
+  width: 100%;
+  background: rgba(255, 69, 58, 0.15);
+  border: 1px solid rgba(255, 69, 58, 0.4);
+  color: #ff6b6b;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-logout-shield:hover {
+  background: rgba(255, 69, 58, 0.25);
+  border-color: rgba(255, 69, 58, 0.6);
+  color: #ff453a;
+  transform: translateY(-1px);
+}
+
+.btn-login-shield {
+  width: 100%;
+  background: linear-gradient(135deg, #00f0ff, #7000ff);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 4px 15px rgba(0, 240, 255, 0.3);
+}
+
+.btn-login-shield:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 240, 255, 0.45);
 }
 </style>

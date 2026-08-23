@@ -1,24 +1,14 @@
-import { apiConfig } from '../composables/useApiConfig'
+import { getApiBaseUrl } from '../composables/useApiConfig'
 import type { ApiResult, Game, GameCreateResult } from '../types/game'
 
 // Cliente HTTP para o módulo de Jogos (App\Controllers\Api\Game),
 // cobrindo todas as rotas registradas em app/Routes/Routes.php:
 //   GET    /api/games            -> listGames (público)
 //   GET    /api/games/(:num)     -> getGame (público)
-//   POST   /api/games            -> createGame (somente administradores)
-//   PUT    /api/games/(:num)     -> updateGame (somente administradores)
-//   DELETE /api/games/(:num)     -> deleteGame (somente administradores)
-//   POST   /api/games/(:num)/cover -> uploadGameCover (somente administradores)
-
-function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const headers: Record<string, string> = { ...extra }
-
-  if (apiConfig.token) {
-    headers.Authorization = `Bearer ${apiConfig.token}`
-  }
-
-  return headers
-}
+//   POST   /api/games            -> createGame (sessão Shield + permissão games.manage)
+//   PUT    /api/games/(:num)     -> updateGame (sessão Shield + permissão games.manage)
+//   DELETE /api/games/(:num)     -> deleteGame (sessão Shield + permissão games.manage)
+//   POST   /api/games/(:num)/cover -> uploadGameCover (sessão Shield + permissão games.manage)
 
 async function parseResponse<T>(response: Response): Promise<T> {
   try {
@@ -39,24 +29,27 @@ export interface GamePayload {
 }
 
 export async function listGames(page = 1, perPage = 20): Promise<ApiResult<Game[]>> {
-  const url = `${apiConfig.baseUrl}/games?page=${page}&per_page=${perPage}`
-  const response = await fetch(url, { headers: authHeaders() })
+  const url = `${getApiBaseUrl()}/games?page=${page}&per_page=${perPage}`
+  const response = await fetch(url, {
+    credentials: 'include',
+  })
 
   return parseResponse<ApiResult<Game[]>>(response)
 }
 
 export async function getGame(id: number): Promise<ApiResult<Game>> {
-  const response = await fetch(`${apiConfig.baseUrl}/games/${id}`, {
-    headers: authHeaders(),
+  const response = await fetch(`${getApiBaseUrl()}/games/${id}`, {
+    credentials: 'include',
   })
 
   return parseResponse<ApiResult<Game>>(response)
 }
 
 export async function createGame(payload: GamePayload): Promise<GameCreateResult> {
-  const response = await fetch(`${apiConfig.baseUrl}/games`, {
+  const response = await fetch(`${getApiBaseUrl()}/games`, {
     method: 'POST',
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
   })
 
@@ -64,9 +57,10 @@ export async function createGame(payload: GamePayload): Promise<GameCreateResult
 }
 
 export async function updateGame(id: number, payload: Partial<GamePayload>): Promise<ApiResult> {
-  const response = await fetch(`${apiConfig.baseUrl}/games/${id}`, {
+  const response = await fetch(`${getApiBaseUrl()}/games/${id}`, {
     method: 'PUT',
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
   })
 
@@ -74,9 +68,9 @@ export async function updateGame(id: number, payload: Partial<GamePayload>): Pro
 }
 
 export async function deleteGame(id: number): Promise<ApiResult> {
-  const response = await fetch(`${apiConfig.baseUrl}/games/${id}`, {
+  const response = await fetch(`${getApiBaseUrl()}/games/${id}`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    credentials: 'include',
   })
 
   return parseResponse<ApiResult>(response)
@@ -86,9 +80,9 @@ export async function uploadGameCover(id: number, file: File): Promise<ApiResult
   const formData = new FormData()
   formData.append('cover', file)
 
-  const response = await fetch(`${apiConfig.baseUrl}/games/${id}/cover`, {
+  const response = await fetch(`${getApiBaseUrl()}/games/${id}/cover`, {
     method: 'POST',
-    headers: authHeaders(),
+    credentials: 'include',
     body: formData,
   })
 
